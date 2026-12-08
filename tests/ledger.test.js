@@ -39,8 +39,10 @@ test('concurrency: 50 parallel transfers never overdraw an account', async () =>
 
   const ok = results.filter((r) => r.status === 'fulfilled');
   const failed = results.filter((r) => r.status === 'rejected');
-
-  assert.ok(failed.every((r) => r.reason.code === 'INSUFFICIENT_FUNDS'));  // only the expected failure
+  const unexpected = failed.filter((r) => r.reason.code !== 'INSUFFICIENT_FUNDS');
+  console.log('unexpected failures:', unexpected.length,
+  [...new Set(unexpected.map((r) => r.reason.code + ' ' + r.reason.message))]);
+  assert.strictEqual(unexpected.length, 0);
   assert.strictEqual(ok.length, 33);                                       // 33 x 300 = 9900 fits in 10000
   assert.strictEqual(await getBalance(pool, sender), 10000 - ok.length * 300);
   assert.strictEqual(await getBalance(pool, receiver), ok.length * 300);
